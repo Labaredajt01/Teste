@@ -1,0 +1,54 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Conteúdo Pago</title>
+<style>
+body { font-family: Arial; text-align: center; margin-top: 50px; }
+button { padding: 10px 20px; font-size: 18px; cursor: pointer; }
+#conteudo { margin-top: 30px; }
+img { max-width: 80%; border: 2px solid #333; }
+</style>
+</head>
+<body>
+<h1>Conteúdo Pago</h1>
+<button id="comprar">Comprar acesso (R$0,10)</button>
+<div id="conteudo"></div>
+
+<!-- SDK Mercado Pago -->
+<script src="https://sdk.mercadopago.com/js/v2"></script>
+<script>
+const mp = new MercadoPago('APP_USR-11b5d8c3-4265-4c69-acd7-80ab4d736b27', { locale: 'pt-BR' });
+
+document.getElementById('comprar').addEventListener('click', async () => {
+    const userId = Math.floor(Math.random() * 1000000); // id único para teste
+
+    // Chama backend para criar preferência
+    const resp = await fetch('https://backendpremiumfinal.onrender.com/criar-preferencia', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId })
+    });
+
+    const data = await resp.json();
+
+    // Renderiza checkout
+    mp.checkout({
+        preference: { id: data.id },
+        render: { container: 'conteudo', label: 'Pagar agora' }
+    });
+
+    // Verifica status do pagamento a cada 2s
+    const interval = setInterval(async () => {
+        const check = await fetch(`https://backendpremiumfinal.onrender.com/conteudo/${userId}`);
+        const text = await check.text();
+        if (!text.includes('Você precisa pagar')) {
+            document.getElementById('conteudo').innerHTML =
+                '<img src="33.png" alt="Conteúdo Pago" />';
+            clearInterval(interval);
+        }
+    }, 2000);
+});
+</script>
+</body>
+</html>
